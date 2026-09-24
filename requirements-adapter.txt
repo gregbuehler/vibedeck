@@ -1,0 +1,2 @@
+streamdeck==0.9.8
+Pillow>=10

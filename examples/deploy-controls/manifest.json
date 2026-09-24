@@ -1,0 +1,29 @@
+{
+  "format": "vibedeck.plugin/v1",
+  "id": "org.example.deploy-controls",
+  "name": "Deploy Controls",
+  "version": "1.0.0",
+  "description": "Example VibeDeck action package.",
+  "permissions": ["network"],
+  "actions": [
+    {
+      "id": "restart-api",
+      "name": "Restart API",
+      "controls": ["key"],
+      "settings": {
+        "type": "object",
+        "properties": {
+          "service": {"type": "string", "title": "Service name", "default": "api"}
+        },
+        "required": ["service"]
+      }
+      ,"handler": {
+        "kind": "http",
+        "method": "POST",
+        "url": "https://deploy.example.invalid/api/services/${settings.service}/restart",
+        "headers": {"Content-Type": "application/json"},
+        "body": "{\"source\":\"vibedeck\"}"
+      }
+    }
+  ]
+}

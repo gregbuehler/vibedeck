@@ -1,0 +1,14 @@
+[Unit]
+Description=vibedeckd Stream Deck+ HID adapter
+After=vibedeckd.service
+Requires=vibedeckd.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/src/github.com/gregbuehler/vibedeckd
+ExecStart=%h/src/github.com/gregbuehler/vibedeckd/.venv/bin/python %h/src/github.com/gregbuehler/vibedeckd/tools/streamdeck_adapter.py --token-file %h/.config/vibedeckd/token
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=vibedeckd headless control-surface daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/src/github.com/gregbuehler/vibedeckd
+ExecStart=%h/src/github.com/gregbuehler/vibedeckd/vibedeckd -config %h/.config/vibedeckd/config.json -listen 0.0.0.0:8717 -token-file %h/.config/vibedeckd/token
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

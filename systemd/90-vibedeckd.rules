@@ -1,0 +1,4 @@
+# Elgato Stream Deck Plus (0fd9:0084): grant access to this controller only.
+# hidapi opens the USB device, while diagnostics may use hidraw.
+SUBSYSTEM=="usb", ATTR{idVendor}=="0fd9", ATTR{idProduct}=="0084", MODE="0666"
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{idVendor}=="0fd9", ATTRS{idProduct}=="0084", MODE="0666"

@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "build:wasm-fixture": "node tools/build_wasm_fixture.mjs"
+  },
+  "devDependencies": {
+    "wabt": "^1.0.39"
+  }
+}
