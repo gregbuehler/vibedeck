@@ -20,6 +20,8 @@ commands or remote HTTP endpoints.
 - Built-in Stock Watchlist plugin with page-scoped dynamic feedback; see [stock watchlist](docs/stock-watchlist.md)
 - Built-in Codex Quota widget with quota usage, reset countdown, and estimated burn rate; see [Codex quota](docs/codex-quota.md)
 - Built-in World Clock dial that rotates through Pacific, Eastern, and Zulu time; see [world clock](docs/world-clock.md)
+- Built-in Weather dial that rotates through Beaverton, Costa Mesa, and Grenada; see [weather](docs/weather.md)
+- Built-in System Diagnostics capture button for collecting recent host, kernel, SSH, network, and VibeDeck logs; see [system diagnostics](docs/system-diagnostics.md)
 
 VibeDeck packages are intentionally distinct from Elgato Marketplace bundles.
 Marketplace plugins target the Elgato desktop host on macOS and Windows; VibeDeck

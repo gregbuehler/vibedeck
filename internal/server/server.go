@@ -49,10 +49,14 @@ type Server struct {
 	codexLast         map[string]time.Time
 	fetchCodexLimits  func(context.Context) (codexRateLimitsResponse, error)
 	clockZones        map[string]int
+	weatherZones      map[string]int
+	weatherViews      map[string]weatherView
+	weatherByZIP      map[string]weatherSnapshot
+	weatherFetching   map[string]bool
 }
 
 func New(path string, static fs.FS, token string) (*Server, error) {
-	s := &Server{path: path, static: static, token: token, pluginDir: filepath.Join(filepath.Dir(path), "plugins"), pluginSessions: map[string]bool{}, feedback: map[string]types.Feedback{}, clients: map[string]types.Client{}, clientsPath: filepath.Join(filepath.Dir(path), "clients.json"), secrets: map[string]string{}, secretsPath: filepath.Join(filepath.Dir(path), "secrets.json"), httpClient: &http.Client{Timeout: 10 * time.Second}, finnhubBaseURL: "https://finnhub.io/api/v1", stockLast: map[string]time.Time{}, stockHistoryAt: map[string]time.Time{}, stockHistory: map[string][]float64{}, stockSamples: map[string][]float64{}, stockSentiment: map[string]insiderSentiment{}, stockSentimentAt: map[string]time.Time{}, homeAssistantLast: map[string]time.Time{}, prometheusLast: map[string]time.Time{}, codexLast: map[string]time.Time{}, clockZones: map[string]int{}, config: types.DefaultConfig()}
+	s := &Server{path: path, static: static, token: token, pluginDir: filepath.Join(filepath.Dir(path), "plugins"), pluginSessions: map[string]bool{}, feedback: map[string]types.Feedback{}, clients: map[string]types.Client{}, clientsPath: filepath.Join(filepath.Dir(path), "clients.json"), secrets: map[string]string{}, secretsPath: filepath.Join(filepath.Dir(path), "secrets.json"), httpClient: &http.Client{Timeout: 10 * time.Second}, finnhubBaseURL: "https://finnhub.io/api/v1", stockLast: map[string]time.Time{}, stockHistoryAt: map[string]time.Time{}, stockHistory: map[string][]float64{}, stockSamples: map[string][]float64{}, stockSentiment: map[string]insiderSentiment{}, stockSentimentAt: map[string]time.Time{}, homeAssistantLast: map[string]time.Time{}, prometheusLast: map[string]time.Time{}, codexLast: map[string]time.Time{}, clockZones: map[string]int{}, weatherZones: map[string]int{}, weatherViews: map[string]weatherView{}, weatherByZIP: map[string]weatherSnapshot{}, weatherFetching: map[string]bool{}, config: types.DefaultConfig()}
 	s.fetchCodexLimits = s.queryCodexRateLimits
 	b, err := os.ReadFile(path)
 	if err == nil {
@@ -130,6 +134,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.prometheusHandler(w, r)
 	case r.URL.Path == "/api/v1/plugins/prometheus/credential" && r.Method == http.MethodPut:
 		s.prometheusCredentialHandler(w, r)
+	case r.URL.Path == "/api/v1/plugins/diagnostics" && r.Method == http.MethodGet:
+		s.diagnosticsStatusHandler(w, r)
+	case r.URL.Path == "/api/v1/plugins/diagnostics/latest" && r.Method == http.MethodGet:
+		s.latestDiagnosticsHandler(w, r)
 	case len(r.URL.Path) > len("/api/v1/webhooks/") && r.URL.Path[:len("/api/v1/webhooks/")] == "/api/v1/webhooks/" && r.Method == http.MethodPost:
 		s.webhookHandler(w, r)
 	default:
@@ -594,6 +602,18 @@ func (s *Server) runPlugin(binding types.Binding, event types.Event) {
 	case "vibedeck.world-clock":
 		if event.Event == "turn" {
 			s.rotateClock(binding, event)
+		}
+	case "vibedeck.weather":
+		if event.Event == "turn" {
+			s.rotateWeather(binding, event)
+		} else if event.Event == "press" || event.Event == "push" || event.Event == "short" {
+			s.cycleWeatherView(binding)
+		}
+	case "vibedeck.diagnostics":
+		if event.Event == "press" || event.Event == "push" || event.Event == "short" {
+			feedback := types.Feedback{Page: binding.Page, Control: binding.Control, Index: binding.Index, Label: "Diagnostics\nCapturing...", Value: "Diagnostics\nCapturing...", Color: "#55441f", Display: &types.Display{Kind: "status", Title: "SYSTEM DIAGNOSTICS", Primary: "CAPTURING"}}
+			s.setFeedback(feedback)
+			s.captureDiagnostics(binding)
 		}
 	case "vibedeck.legacy-action":
 		if event.Event == stringSetting(binding.Settings, "event") {

@@ -65,6 +65,8 @@ type Feedback struct {
 // lay it out for their available pixels and fonts.
 type Display struct {
 	Kind          string    `json:"kind"`
+	Icon          string    `json:"icon,omitempty"`
+	Mode          string    `json:"mode,omitempty"`
 	Title         string    `json:"title,omitempty"`
 	Primary       string    `json:"primary,omitempty"`
 	Secondary     string    `json:"secondary,omitempty"`
@@ -72,6 +74,7 @@ type Display struct {
 	TertiaryTrend string    `json:"tertiaryTrend,omitempty"`
 	Trend         string    `json:"trend,omitempty"`
 	Sparkline     []float64 `json:"sparkline,omitempty"`
+	ChartLabels   []string  `json:"chartLabels,omitempty"`
 	Progress      int       `json:"progress,omitempty"`
 }
 
@@ -264,6 +267,8 @@ func validatePluginBinding(b Binding) error {
 		if !ok || refresh < 60 || refresh > 3600 || refresh != float64(int(refresh)) {
 			return fmt.Errorf("Codex Quota refreshSeconds must be an integer from 60 to 3600")
 		}
+	case "vibedeck.diagnostics":
+		// This action has no user-provided settings or commands.
 	}
 	return nil
 }
