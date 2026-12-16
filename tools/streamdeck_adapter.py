@@ -124,6 +124,98 @@ def render(deck, config, feedback):
             draw.text((60, 98), footer[0], font=font_for({}, 9), fill="#c7d1de", anchor="mm")
             if len(footer) > 1:
                 draw.text((60, 110), " · ".join(footer[1:]), font=font_for({}, 9), fill="#c7d1de", anchor="mm")
+
+    def draw_weather_glyph(draw, glyph, cx, cy, background):
+        sun = "#ffd166"
+        cloud = "#d9e4f0"
+        rain = "#70c7ff"
+
+        def draw_sun(x, y, radius=6):
+            for dx, dy in ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)):
+                draw.line((x + dx * 10, y + dy * 10, x + dx * (radius + 2), y + dy * (radius + 2)), fill=sun, width=2)
+            draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=sun)
+
+        def draw_cloud(x, y):
+            draw.ellipse((x - 11, y - 2, x + 1, y + 10), fill=cloud)
+            draw.ellipse((x - 5, y - 9, x + 8, y + 9), fill=cloud)
+            draw.ellipse((x + 2, y - 3, x + 12, y + 8), fill=cloud)
+            draw.rounded_rectangle((x - 10, y + 2, x + 11, y + 10), radius=4, fill=cloud)
+
+        if glyph == "sun":
+            draw_sun(cx, cy)
+        elif glyph == "moon":
+            draw.ellipse((cx - 9, cy - 9, cx + 9, cy + 9), fill=sun)
+            draw.ellipse((cx - 2, cy - 12, cx + 12, cy + 2), fill=background)
+        elif glyph == "partly-cloudy":
+            draw_sun(cx - 4, cy - 4, 5)
+            draw_cloud(cx + 3, cy + 2)
+        elif glyph == "cloud":
+            draw_cloud(cx, cy)
+        elif glyph == "fog":
+            for offset in (-5, 1, 7):
+                draw.line((cx - 12, cy + offset, cx + 12, cy + offset), fill=cloud, width=2)
+        elif glyph in ("rain", "snow", "storm"):
+            draw_cloud(cx, cy - 2)
+            if glyph == "rain":
+                for offset in (-7, 0, 7):
+                    draw.line((cx + offset, cy + 11, cx + offset - 2, cy + 16), fill=rain, width=2)
+            elif glyph == "snow":
+                for offset in (-7, 0, 7):
+                    y = cy + 13
+                    draw.line((cx + offset - 2, y, cx + offset + 2, y), fill=rain, width=2)
+                    draw.line((cx + offset, y - 2, cx + offset, y + 2), fill=rain, width=2)
+            else:
+                draw.polygon(((cx - 2, cy + 9), (cx + 3, cy + 9), (cx, cy + 14), (cx + 4, cy + 14), (cx - 3, cy + 21), (cx - 1, cy + 15), (cx - 5, cy + 15)), fill=sun)
+
+    def draw_weather(draw, display, x0, center, background):
+        mode = display.get("mode", "now")
+        title = display.get("title", "WEATHER")
+        title_size = 10 if len(title) > 18 else 13
+        draw.text((x0 + 12, 11), title, font=font_for({}, title_size, True), fill="#a9bad0", anchor="la")
+        mode_label = {"now": "NOW", "today": "TODAY · °F", "hourly": "NEXT 6H · °F"}.get(mode, "NOW")
+        draw.text((x0 + 188, 11), mode_label, font=font_for({}, 9, True), fill="#a9bad0", anchor="ra")
+
+        if mode == "today":
+            draw_weather_glyph(draw, display.get("icon", ""), x0 + 40, 48, background)
+            primary = display.get("primary", "-- / --")
+            draw.text((center + 18, 45), primary, font=font_for({}, 22, True), fill="white", anchor="mm")
+            draw.text((center, 68), display.get("secondary", ""), font=font_for({}, 11, True), fill="#edf4ff", anchor="mm")
+            if display.get("tertiary"):
+                draw.text((center, 89), display["tertiary"], font=font_for({}, 9), fill="#c7d1de", anchor="mm")
+            return
+
+        if mode == "hourly":
+            values = display.get("sparkline", [])
+            labels = display.get("chartLabels", [])
+            if len(values) > 1:
+                low, high = min(values), max(values)
+                span = high - low or 1
+                left, right = x0 + 21, x0 + 179
+                top, bottom = 34, 66
+                points = []
+                for i, value in enumerate(values):
+                    x = left + i * (right - left) / (len(values) - 1)
+                    y = bottom - (value - low) * (bottom - top) / span
+                    points.append((x, y))
+                draw.line(points, fill="#70c7ff", width=2, joint="curve")
+                for i, (x, y) in enumerate(points):
+                    draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill="#d9f2ff")
+                    draw.text((x, max(27, y - 8)), f"{values[i]:.0f}°", font=font_for({}, 8, True), fill="white", anchor="mm")
+                    label = labels[i] if i < len(labels) else ""
+                    draw.text((x, 76), label, font=font_for({}, 8), fill="#c7d1de", anchor="mm")
+            else:
+                draw.text((center, 53), display.get("secondary", "Hourly data unavailable"), font=font_for({}, 12), fill="#c7d1de", anchor="mm")
+            if display.get("tertiary"):
+                draw.text((center, 91), display["tertiary"], font=font_for({}, 10), fill="#c7d1de", anchor="mm")
+            return
+
+        draw_weather_glyph(draw, display.get("icon", ""), x0 + 40, 41, background)
+        primary = display.get("primary", "--")
+        primary_font = font_for({}, 32 if len(primary) < 6 else 26, True)
+        draw.text((center + 18, 43), primary, font=primary_font, fill="white", anchor="mm")
+        draw.text((center, 67), display.get("secondary", ""), font=font_for({}, 14, True), fill="#edf4ff", anchor="mm")
+        if display.get("tertiary"):
+            draw.text((center, 88), display["tertiary"], font=font_for({}, 10), fill="#c7d1de", anchor="mm")
     for index in range(deck.key_count()):
         binding = next((b for b in bindings if b.get("control") == "key" and b.get("index") == index), None)
         binding = {**(binding or {}), **feedback_for("key", index)}; image = PILHelper.create_key_image(deck, background=binding.get("color", "#151a21"))
@@ -152,6 +244,8 @@ def render(deck, config, feedback):
             draw.text((x0 + 12, 13), display.get("title", ""), font=font_for({}, 14, True), fill="#a9bad0", anchor="la")
             draw.text((x, 50), clock_text, font=clock_font, fill="white", anchor="mm")
             draw.text((x, 83), display.get("secondary", ""), font=font_for({}, 14), fill="#c8d2df", anchor="mm")
+        elif display.get("kind") == "weather":
+            draw_weather(draw, display, x0, x, binding.get("color", "#1d2632"))
         else:
             label = binding.get("value") or binding.get("label", f"Dial {index + 1}")
             draw.multiline_text((x, 50), label, font=font_for(binding, 20), fill="white", anchor="mm", align="center", spacing=2)

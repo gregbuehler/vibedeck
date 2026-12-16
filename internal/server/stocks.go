@@ -26,6 +26,7 @@ func (s *Server) StartPlugins() {
 	go s.prometheusLoop()
 	go s.codexQuotaLoop()
 	go s.clockLoop()
+	go s.weatherLoop()
 }
 
 // renderPluginBindings asks each trusted plugin for its initial presentation.
@@ -71,6 +72,13 @@ func (s *Server) renderPluginBindings(config types.Config) {
 			go s.refreshCodexQuota(binding)
 		case "vibedeck.world-clock":
 			s.setFeedback(s.clockFeedback(binding, time.Now()))
+		case "vibedeck.weather":
+			s.setFeedback(s.weatherFeedback(binding))
+			go s.refreshWeatherBinding(binding)
+		case "vibedeck.diagnostics":
+			feedback.Label, feedback.Value, feedback.Color = "System\nDiagnostics", "System\nDiagnostics", "#2c3440"
+			feedback.Display = &types.Display{Kind: "status", Title: "SYSTEM DIAGNOSTICS", Primary: "READY", Secondary: "PRESS TO CAPTURE"}
+			s.setFeedback(feedback)
 		}
 	}
 }
